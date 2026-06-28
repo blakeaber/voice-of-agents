@@ -267,3 +267,10 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for branch conventions and PR guideline
 ## License
 
 MIT © 2026 Blake Aber. See [`LICENSE`](LICENSE).
+
+
+## 📝 Writing
+
+Deep-dives on the ideas behind this project: **[predicate.ventures/writing](https://www.predicate.ventures/writing)**.
+
+- [Your beta users are lying to you — your synthetic ones won't](https://www.predicate.ventures/writing/beta-users-are-lying)
