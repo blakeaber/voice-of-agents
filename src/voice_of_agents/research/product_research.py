@@ -160,6 +160,10 @@ def _parse_subject_record(raw: str, subject_id: str, cell: SamplingCell) -> Subj
         data = yaml.safe_load(block)
     except yaml.YAMLError:
         data = {}
+    # yaml.safe_load returns None for an empty block and can return a scalar for
+    # malformed output; coerce anything non-dict to {} so .get() is always safe.
+    if not isinstance(data, dict):
+        data = {}
 
     quotes_raw = data.get("verbatim_quote_bank", [])
     quotes = [
@@ -169,6 +173,19 @@ def _parse_subject_record(raw: str, subject_id: str, cell: SamplingCell) -> Subj
         for i in range(5 - len(quotes)):
             quotes.append(VerbatimQuote(key=f"Q{len(quotes) + 1}", text="[placeholder]"))
 
+    # SubjectRecord requires a non-empty failure mode for non-adopter statuses. A
+    # single sparse/malformed interview must not crash the whole gathered run, so
+    # backfill a placeholder (same resilience stance as the quote-bank above).
+    _requires_failure = {
+        AdoptionStatus.PARTIAL_ADOPTER,
+        AdoptionStatus.ABANDONER,
+        AdoptionStatus.EVALUATED_AND_REJECTED,
+        AdoptionStatus.ACTIVELY_ANTI,
+    }
+    failure_mode = data.get("failure_or_abandonment_mode") or ""
+    if not failure_mode and cell.adoption_status in _requires_failure:
+        failure_mode = "[not captured in interview]"
+
     return SubjectRecord(
         subject_id=subject_id,
         adoption_status=cell.adoption_status,
@@ -177,7 +194,7 @@ def _parse_subject_record(raw: str, subject_id: str, cell: SamplingCell) -> Subj
         adoption_trajectory=data.get("adoption_trajectory", ""),
         last_concrete_episode=data.get("last_concrete_episode", ""),
         constraint_profile=data.get("constraint_profile", ""),
-        failure_or_abandonment_mode=data.get("failure_or_abandonment_mode", ""),
+        failure_or_abandonment_mode=failure_mode,
         decision_topology=data.get("decision_topology", ""),
         anti_model_of_success=data.get("anti_model_of_success", ""),
         verbatim_quote_bank=quotes[:8],
