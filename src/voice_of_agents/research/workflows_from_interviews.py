@@ -10,7 +10,7 @@ from typing import Optional
 import yaml
 from anthropic import AsyncAnthropic
 
-from voice_of_agents.research.client import get_async_client, get_template_env
+from voice_of_agents.research.client import extract_text, get_async_client, get_template_env
 from voice_of_agents.research.models import (
     EpisodeRecord,
     EpisodeStep,
@@ -101,7 +101,7 @@ async def _run_episode_interviews(
             max_tokens=3000,
             messages=[{"role": "user", "content": prompt}],
         )
-        return _parse_episode(response.content[0].text, episode_name, time_anchor)
+        return _parse_episode(extract_text(response), episode_name, time_anchor)
 
     tasks = [
         call_one(ep_name, time_anchor, scenario) for ep_name, time_anchor, scenario in scenarios
@@ -178,7 +178,7 @@ async def _synthesize_workflow_maps(
         max_tokens=4000,
         messages=[{"role": "user", "content": prompt}],
     )
-    return _parse_workflow_maps(response.content[0].text, sidecar.uxw_id, persona_id)
+    return _parse_workflow_maps(extract_text(response), sidecar.uxw_id, persona_id)
 
 
 def _parse_workflow_maps(raw: str, uxw_id: str, persona_id: int) -> list[PWMWorkflow]:

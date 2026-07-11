@@ -10,7 +10,7 @@ from typing import Optional
 import yaml
 from pydantic import BaseModel
 
-from voice_of_agents.research.client import get_async_client, get_template_env
+from voice_of_agents.research.client import extract_text, get_async_client, get_template_env
 from voice_of_agents.research.config import ResearchConfig
 from voice_of_agents.research.session import ResearchSession
 
@@ -60,7 +60,7 @@ async def _translate_to_config(
         max_tokens=500,
         messages=[{"role": "user", "content": prompt}],
     )
-    text = response.content[0].text.strip()
+    text = extract_text(response).strip()
 
     # Extract YAML from code block if present
     match = re.search(r"```(?:yaml)?\n(.*?)```", text, re.DOTALL)
@@ -102,7 +102,7 @@ async def _synthesize_result(
         max_tokens=2000,
         messages=[{"role": "user", "content": prompt}],
     )
-    text = response.content[0].text.strip()
+    text = extract_text(response).strip()
 
     # Extract JSON
     match = re.search(r"\{.*\}", text, re.DOTALL)

@@ -179,7 +179,11 @@ class ResearchConfig(BaseModel):
         """
         import re
 
-        from voice_of_agents.research.client import get_async_client, get_template_env
+        from voice_of_agents.research.client import (
+            extract_text,
+            get_async_client,
+            get_template_env,
+        )
 
         client = get_async_client(api_key=api_key)
         env = get_template_env()
@@ -191,7 +195,7 @@ class ResearchConfig(BaseModel):
             max_tokens=500,
             messages=[{"role": "user", "content": prompt}],
         )
-        text = response.content[0].text.strip()
+        text = extract_text(response).strip()
 
         match = re.search(r"```(?:yaml)?\n(.*?)```", text, re.DOTALL)
         raw = match.group(1) if match else text

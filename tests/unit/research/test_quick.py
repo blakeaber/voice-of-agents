@@ -86,6 +86,7 @@ class TestTranslateToConfig:
         mock_response = MagicMock()
         mock_response.content = [
             MagicMock(
+                type="text",
                 text="""```yaml
 research_question: "Do developers abandon AI tools because they break their flow?"
 scope: "Senior developers at startups, 2024-2026"
@@ -116,7 +117,7 @@ product_context: "A coding assistant that helps write tests"
 
         mock_client = MagicMock()
         mock_response = MagicMock()
-        mock_response.content = [MagicMock(text="not yaml at all")]
+        mock_response.content = [MagicMock(type="text", text="not yaml at all")]
         mock_client.messages.create = AsyncMock(return_value=mock_response)
 
         with pytest.raises(Exception):
