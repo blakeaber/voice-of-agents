@@ -38,7 +38,22 @@ def get_async_client(api_key: str | None = None) -> AsyncAnthropic:
             "Export it via `export ANTHROPIC_API_KEY=sk-...` "
             "or pass api_key= to ResearchConfig."
         )
-    return AsyncAnthropic(api_key=key)
+    client = AsyncAnthropic(api_key=key)
+    # Research stages are structured extraction, not open-ended reasoning. Extended
+    # thinking is default-ON for some models (e.g. claude-sonnet-5); it puts a
+    # ThinkingBlock before the answer (breaking first-text-block parsing) and can
+    # consume the entire max_tokens budget before any text is emitted
+    # (stop_reason='max_tokens', no text block). Disable it once, at the factory, so
+    # every research call gets a clean text-only response. Callers may still opt in
+    # by passing an explicit `thinking=` argument.
+    _create = client.messages.create
+
+    async def _create_without_thinking(*args, **kwargs):  # type: ignore[no-untyped-def]
+        kwargs.setdefault("thinking", {"type": "disabled"})
+        return await _create(*args, **kwargs)
+
+    client.messages.create = _create_without_thinking  # type: ignore[method-assign]
+    return client
 
 
 def get_template_env() -> Environment:
