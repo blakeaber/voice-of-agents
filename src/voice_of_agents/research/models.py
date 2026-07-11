@@ -8,6 +8,30 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, model_validator
 
 
+class _LLMParsed(BaseModel):
+    """Base for models built directly from LLM YAML output.
+
+    LLMs routinely emit a bare number where the schema wants free text
+    (e.g. `time: 8` for an "estimated minutes" str field, or `step: 1`).
+    Coerce scalar int/float/bool values to str, but ONLY for fields annotated
+    exactly as `str` — int/bool/list fields (subject_count, number, flags) are
+    left untouched. Prevents one stray value from crashing an entire research run.
+    """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_scalar_str_fields(cls, data):
+        if isinstance(data, dict):
+            for name, field in cls.model_fields.items():
+                if (
+                    name in data
+                    and field.annotation is str
+                    and isinstance(data[name], (int, float, bool))
+                ):
+                    data[name] = str(data[name])
+        return data
+
+
 # ── Research-specific enums ────────────────────────────────────────────
 
 
@@ -38,7 +62,7 @@ class HypothesisVerdict(str, Enum):
 # ── Shared primitives ──────────────────────────────────────────────────
 
 
-class VerbatimQuote(BaseModel):
+class VerbatimQuote(_LLMParsed):
     key: str  # Q1..Q8
     text: str  # ≤2 sentences
 
@@ -46,7 +70,7 @@ class VerbatimQuote(BaseModel):
 # ── 8-field SubjectRecord (shared by all 4 skills) ────────────────────
 
 
-class SubjectRecord(BaseModel):
+class SubjectRecord(_LLMParsed):
     """Mandatory 8-field subject schema used across all research stages."""
 
     subject_id: str  # "subject-01" through "subject-16"
@@ -80,13 +104,13 @@ class SubjectRecord(BaseModel):
 # ── Hypothesis models ──────────────────────────────────────────────────
 
 
-class Hypothesis(BaseModel):
+class Hypothesis(_LLMParsed):
     id: str  # H1, H2...
     statement: str
     falsification_condition: str
 
 
-class HypothesisScore(BaseModel):
+class HypothesisScore(_LLMParsed):
     hypothesis_id: str
     verdict: HypothesisVerdict
     supporting_subject_ids: list[str] = Field(default_factory=list)
@@ -106,7 +130,7 @@ class SamplingCell(BaseModel):
 # ── Behavioral segment ─────────────────────────────────────────────────
 
 
-class BehavioralSegment(BaseModel):
+class BehavioralSegment(_LLMParsed):
     name: str  # behavioral descriptor, not demographic label
     description: str
     subject_ids: list[str]
@@ -167,7 +191,7 @@ class PersonaResearchInput(BaseModel):
     topup_subject_count_target: int = Field(default=6, ge=3, le=12)
 
 
-class UXWPersonaSidecar(BaseModel):
+class UXWPersonaSidecar(_LLMParsed):
     """8-field persona data schema with inline citations."""
 
     uxw_id: str  # UXW-01, UXW-02...
@@ -195,7 +219,7 @@ class UXWPersonaSidecar(BaseModel):
         return self
 
 
-class UXWTaskCard(BaseModel):
+class UXWTaskCard(_LLMParsed):
     """Task-centric UXW card derived from the sidecar."""
 
     uxw_id: str
@@ -224,7 +248,7 @@ class PersonaResearchOutput(BaseModel):
 # ══════════════════════════════════════════════════════════════════════
 
 
-class EpisodeStep(BaseModel):
+class EpisodeStep(_LLMParsed):
     step: str
     tool: str  # software tool or "none"
     input: str
@@ -233,7 +257,7 @@ class EpisodeStep(BaseModel):
     blocker: str  # friction or "none"
 
 
-class EpisodeRecord(BaseModel):
+class EpisodeRecord(_LLMParsed):
     """Mandatory episode schema from workflows-from-interviews."""
 
     episode: str
@@ -252,7 +276,7 @@ class EpisodeRecord(BaseModel):
         return self
 
 
-class PWMWorkflowStep(BaseModel):
+class PWMWorkflowStep(_LLMParsed):
     number: int
     action: str
     tool: str
@@ -263,7 +287,7 @@ class PWMWorkflowStep(BaseModel):
     friction_risk: str
 
 
-class PWMWorkflow(BaseModel):
+class PWMWorkflow(_LLMParsed):
     """Persona Workflow Map — compatible with existing PWM YAML schema."""
 
     id: str  # UXW-{persona_id}-{seq}
