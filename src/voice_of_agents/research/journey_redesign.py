@@ -10,7 +10,7 @@ from typing import Optional
 import yaml
 from anthropic import AsyncAnthropic
 
-from voice_of_agents.research.client import get_async_client, get_template_env
+from voice_of_agents.research.client import extract_text, get_async_client, get_template_env
 from voice_of_agents.research.models import (
     FocusGroupResponse,
     JourneyDesignStep,
@@ -67,7 +67,7 @@ async def _draft_v0_journey(
         max_tokens=3000,
         messages=[{"role": "user", "content": prompt}],
     )
-    return _parse_journey_steps(response.content[0].text)
+    return _parse_journey_steps(extract_text(response))
 
 
 def _parse_journey_steps(raw: str) -> list[JourneyDesignStep]:
@@ -128,7 +128,7 @@ async def _run_focus_group(
             max_tokens=2000,
             messages=[{"role": "user", "content": prompt}],
         )
-        return _parse_focus_group_response(response.content[0].text, sidecar)
+        return _parse_focus_group_response(extract_text(response), sidecar)
 
     tasks = [call_one(sidecar) for sidecar in panel_sidecars]
     return list(await asyncio.gather(*tasks))
@@ -201,7 +201,7 @@ async def _synthesize_must_fixes_and_revise(
         max_tokens=4000,
         messages=[{"role": "user", "content": prompt}],
     )
-    return _parse_synthesis(response.content[0].text, v0_steps)
+    return _parse_synthesis(extract_text(response), v0_steps)
 
 
 def _parse_synthesis(

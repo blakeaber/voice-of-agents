@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
@@ -11,7 +12,7 @@ from typing import Callable, Optional
 import yaml
 from anthropic import AsyncAnthropic
 
-from voice_of_agents.research.client import get_async_client, get_template_env
+from voice_of_agents.research.client import extract_text, get_async_client, get_template_env
 from voice_of_agents.research.models import (
     AdoptionStatus,
     BehavioralSegment,
@@ -107,7 +108,7 @@ async def _stage1_decompose_question(
         max_tokens=2000,
         messages=[{"role": "user", "content": prompt}],
     )
-    return _parse_hypotheses(response.content[0].text)
+    return _parse_hypotheses(extract_text(response))
 
 
 def _parse_hypotheses(raw: str) -> list[Hypothesis]:
@@ -147,7 +148,7 @@ async def _stage3_parallel_interviews(
             max_tokens=3000,
             messages=[{"role": "user", "content": prompt}],
         )
-        return _parse_subject_record(response.content[0].text, subject_id, cell)
+        return _parse_subject_record(extract_text(response), subject_id, cell)
 
     tasks = [call_one(cell, f"subject-{i + 1:02d}") for i, cell in enumerate(frame)]
     return list(await asyncio.gather(*tasks))
@@ -201,14 +202,24 @@ async def _stage4_score_hypotheses(
         max_tokens=3000,
         messages=[{"role": "user", "content": prompt}],
     )
-    return _parse_hypothesis_scores(response.content[0].text)
+    return _parse_hypothesis_scores(extract_text(response))
 
 
 def _parse_hypothesis_scores(raw: str) -> list[HypothesisScore]:
     block = _extract_yaml_block(raw)
     try:
         data = yaml.safe_load(block)
-    except yaml.YAMLError:
+    except yaml.YAMLError as exc:
+        warnings.warn(
+            f"hypothesis scoring response is not valid YAML ({exc}); returning no scores",
+            stacklevel=2,
+        )
+        return []
+    if not isinstance(data, dict) or not data.get("scores"):
+        warnings.warn(
+            "hypothesis scoring response has no 'scores' list; returning no scores",
+            stacklevel=2,
+        )
         return []
 
     scores = []
@@ -249,14 +260,24 @@ async def _stage5_segment(
         max_tokens=3000,
         messages=[{"role": "user", "content": prompt}],
     )
-    return _parse_segments(response.content[0].text)
+    return _parse_segments(extract_text(response))
 
 
 def _parse_segments(raw: str) -> list[BehavioralSegment]:
     block = _extract_yaml_block(raw)
     try:
         data = yaml.safe_load(block)
-    except yaml.YAMLError:
+    except yaml.YAMLError as exc:
+        warnings.warn(
+            f"segmentation response is not valid YAML ({exc}); returning no segments",
+            stacklevel=2,
+        )
+        return []
+    if not isinstance(data, dict) or not data.get("segments"):
+        warnings.warn(
+            "segmentation response has no 'segments' list; returning no segments",
+            stacklevel=2,
+        )
         return []
 
     segments = []

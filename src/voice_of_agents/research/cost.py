@@ -52,6 +52,7 @@ COST_PER_STAGE = {
 # Pricing per million tokens (as of 2025-04-20, subject to change)
 _MODEL_PRICING = {
     "claude-opus-4-7": {"input": 15.0, "output": 75.0},
+    "claude-sonnet-5": {"input": 3.0, "output": 15.0},
     "claude-sonnet-4-6": {"input": 3.0, "output": 15.0},
     "claude-haiku-4-5-20251001": {"input": 0.80, "output": 4.0},
     "claude-haiku-4-5": {"input": 0.80, "output": 4.0},

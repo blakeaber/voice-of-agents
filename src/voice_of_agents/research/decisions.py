@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+from voice_of_agents.research.client import extract_text
 from voice_of_agents.research.models import HypothesisVerdict
 
 
@@ -179,7 +180,7 @@ Return ONLY the JSON object."""
         max_tokens=2500,
         messages=[{"role": "user", "content": synthesis_prompt}],
     )
-    text = response.content[0].text.strip()
+    text = extract_text(response).strip()
 
     match = re.search(r"\{.*\}", text, re.DOTALL)
     raw = match.group(0) if match else text

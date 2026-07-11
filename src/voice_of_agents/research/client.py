@@ -6,7 +6,23 @@ import os
 from pathlib import Path
 
 from anthropic import AsyncAnthropic
+from anthropic.types import Message
 from jinja2 import Environment, FileSystemLoader
+
+
+def extract_text(response: Message) -> str:
+    """Return the text of the first TextBlock in a Messages response.
+
+    Thinking-enabled models (e.g. claude-sonnet-5) put a ThinkingBlock at
+    content[0], so `response.content[0].text` raises AttributeError.
+    All research stages parse model output through this helper.
+    """
+    for block in response.content:
+        if block.type == "text":
+            return block.text
+    raise ValueError(
+        f"Response contains no text block (stop_reason={response.stop_reason!r})"
+    )
 
 
 def get_async_client(api_key: str | None = None) -> AsyncAnthropic:

@@ -58,6 +58,11 @@ class TestEstimateRunCost:
         estimate = estimate_run_cost(model="claude-unknown-99", subject_count=10)
         assert estimate.high_usd > 0
 
+    def test_sonnet_5_has_own_pricing(self):
+        sonnet = estimate_run_cost(model="claude-sonnet-5", subject_count=12)
+        opus = estimate_run_cost(model="claude-opus-4-7", subject_count=12)
+        assert sonnet.high_usd < opus.low_usd
+
 
 class TestCostTracker:
     def test_initial_total_is_zero(self):

@@ -10,7 +10,7 @@ from typing import Optional
 import yaml
 from anthropic import AsyncAnthropic
 
-from voice_of_agents.research.client import get_async_client, get_template_env
+from voice_of_agents.research.client import extract_text, get_async_client, get_template_env
 from voice_of_agents.research.models import (
     AdoptionStatus,
     BehavioralSegment,
@@ -98,7 +98,7 @@ async def _run_topup_interviews(
             max_tokens=3000,
             messages=[{"role": "user", "content": prompt}],
         )
-        return _parse_topup_subject(response.content[0].text, subject_id, status, context)
+        return _parse_topup_subject(extract_text(response), subject_id, status, context)
 
     tasks = [call_one(cell, i) for i, cell in enumerate(topup_cells)]
     return list(await asyncio.gather(*tasks))
@@ -164,7 +164,7 @@ async def _synthesize_persona_sidecar(
         max_tokens=3000,
         messages=[{"role": "user", "content": prompt}],
     )
-    return _parse_sidecar(response.content[0].text, segment, uxw_number)
+    return _parse_sidecar(extract_text(response), segment, uxw_number)
 
 
 def _parse_sidecar(raw: str, segment: BehavioralSegment, uxw_number: int) -> UXWPersonaSidecar:
